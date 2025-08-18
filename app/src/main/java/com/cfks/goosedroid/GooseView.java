@@ -11,12 +11,15 @@ import android.view.*;
 import com.cfks.goosedroid.GooseDesktop.*;
 import com.cfks.goosedroid.SamEngine.*;
 
+import jiesheng.系统操作;
+
 public class GooseView extends View
  {
 	private Context ctx;
 	private ConfigureActivity ca;
 	private boolean canvasInit = false;
 	private Handler handler;
+	 public static float DrawSize=1.0f;
 	
     public GooseView(Context context,ConfigureActivity ca,int frameRefreshRate) {
         super(context);
@@ -38,7 +41,8 @@ public class GooseView extends View
 
     @Override
     protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
+		super.onDraw(canvas);
+		canvas.scale(DrawSize,DrawSize, (float) getWidth() /2, (float) getHeight() /2);
 		if(!canvasInit){
 			TheGoose.Init(ctx,canvas,ca);
 			canvasInit = true;

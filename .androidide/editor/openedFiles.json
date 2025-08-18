@@ -1,35 +1,20 @@
 {
   "allFiles": [
     {
-      "file": "/storage/emulated/0/AndroidIDEProjects/GooseDroid/app/src/main/java/com/cfks/goosedroid/GooseDesktop/TheGoose.java",
+      "file": "/storage/emulated/0/AndroidIDEProjects/GooseDroid/app/src/main/java/com/cfks/goosedroid/MainActivity.java",
       "selection": {
         "end": {
-          "column": 17,
-          "index": 7925,
-          "line": 159
+          "column": 6,
+          "index": 3675,
+          "line": 98
         },
         "start": {
-          "column": 17,
-          "index": 7925,
-          "line": 159
-        }
-      }
-    },
-    {
-      "file": "/storage/emulated/0/AndroidIDEProjects/GooseDroid/app/build.gradle",
-      "selection": {
-        "end": {
-          "column": 26,
-          "index": 272,
-          "line": 15
-        },
-        "start": {
-          "column": 26,
-          "index": 272,
-          "line": 15
+          "column": 6,
+          "index": 3675,
+          "line": 98
         }
       }
     }
   ],
-  "selectedFile": "/storage/emulated/0/AndroidIDEProjects/GooseDroid/app/build.gradle"
+  "selectedFile": "/storage/emulated/0/AndroidIDEProjects/GooseDroid/app/src/main/java/com/cfks/goosedroid/MainActivity.java"
 }

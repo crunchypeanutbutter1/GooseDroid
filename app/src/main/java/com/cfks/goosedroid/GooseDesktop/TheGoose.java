@@ -1,5 +1,7 @@
 package com.cfks.goosedroid.GooseDesktop;
 
+import static com.cfks.goosedroid.MainActivity.string2boolean;
+
 import android.content.*;
 import android.graphics.*;
 import com.cfks.goosedroid.*;
@@ -10,22 +12,37 @@ import java.util.*;
 import jiesheng.*;
 
 public class TheGoose {
-  private static Bitmap ShadowBitmap;
-  private static Paint ShadowPaint;
-  private static Paint ShadowPen;
+  public static Paint ShadowPen;
   private static Paint DrawingPen;
   private static Canvas canvas;
+
+  public static boolean ShowShadow=true;
+
   private static ConfigureActivity ca;
   private static Context ctx;
+  public static int 屏幕宽度;
+  public static int 屏幕高度;
+
+  public static int FootColor = 0xFFFFA500;
+  public static int OutLineColor = 0xFFD3D3D3;
+  public static int MouthColor = 0xFFFFA500;
+  public static int EyeColor = 0xFF000000;
+  public static int BodyColor = 0xFFFFFFF;
 
   public static void Init(Context ctx, Canvas canvas, ConfigureActivity ca) {
     TheGoose.canvas = canvas;
     TheGoose.ctx = ctx;
     TheGoose.ca = ca;
-    TheGoose.position = new Vector2(TheGoose.canvas.getWidth() / 2, TheGoose.canvas.getHeight() / 2); //new Vector2(-20f, 120f);
+    TheGoose.position = new Vector2((float) TheGoose.canvas.getWidth() / 2, (float) TheGoose.canvas.getHeight() / 2); //new Vector2(-20f, 120f);
     TheGoose.targetPos = new Vector2(100f, 150f);
-    Sound.Init(ctx, MainActivity.string2boolean(TheGoose.ca.getIniKey("SilenceSounds")));
-    if (!MainActivity.string2boolean(TheGoose.ca.getIniKey("AttackRandomly"))) {
+
+    //获取屏幕尺寸get screen size
+    TheGoose.屏幕宽度 = 系统操作.取屏幕宽度(ctx);
+    TheGoose.屏幕高度 = 系统操作.取屏幕高度(ctx);
+
+    Sound.Init(ctx, string2boolean(TheGoose.ca.getIniKey("SilenceSounds")));
+
+    if (!string2boolean(TheGoose.ca.getIniKey("AttackRandomly"))) {
       int num = Arrays.asList(TheGoose.gooseTaskWeightedList).indexOf(TheGoose.GooseTask.CollectWindow_Meme);
       // 获取 `TheGoose.taskPickerDeck.indices` 中的索引
       int num2 = TheGoose.taskPickerDeck.indices[0];
@@ -33,24 +50,24 @@ public class TheGoose {
       TheGoose.taskPickerDeck.indices[0] = TheGoose.taskPickerDeck.indices[num];
       TheGoose.taskPickerDeck.indices[num] = num2;
     }
+
     TheGoose.lFootPos = TheGoose.GetFootHome(false);
     TheGoose.rFootPos = TheGoose.GetFootHome(true);
-    // 创建一个 2x2 像素的透明 Bitmap
-    ShadowBitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888);
-    // 将 Bitmap 的像素设置为透明和深灰色
-    ShadowBitmap.setPixel(0, 0, Color.TRANSPARENT);
-    ShadowBitmap.setPixel(1, 1, Color.TRANSPARENT);
-    ShadowBitmap.setPixel(1, 0, Color.TRANSPARENT);
-    ShadowBitmap.setPixel(0, 1, 转换操作.转换颜色("#FFA9A9A9"));
 
-    // 创建 Paint 对象，用于图像和线条的绘制
-    ShadowPaint = new Paint();
-    // 使用 Bitmap 创建阴影刷子（效果类似于 C# 中的 TextureBrush）
-    ShadowPaint.setShader(new BitmapShader(ShadowBitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-    // 创建用于绘制阴影的 Paint 对象（类似于 C# 中的 Pen）
-    TheGoose.ShadowPen = ShadowPaint;
+    // 创建一个 2x2 像素的透明 Bitmap
+      Bitmap shadowBitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888);
+    // 将 Bitmap 的像素设置为透明和深灰色
+    shadowBitmap.setPixel(0, 0, Color.TRANSPARENT);
+    shadowBitmap.setPixel(1, 1, Color.TRANSPARENT);
+    shadowBitmap.setPixel(1, 0, Color.TRANSPARENT);
+    shadowBitmap.setPixel(0, 1, 0xFFA9A9A9);
+    // 创建用于绘制阴影的 Paint 对象
+    TheGoose.ShadowPen = new Paint();
+    // 使用 Bitmap 创建阴影刷子
+    TheGoose.ShadowPen.setShader(new BitmapShader(shadowBitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
     TheGoose.ShadowPen.setStrokeCap(Paint.Cap.ROUND); // 设置线条两端为圆形
-    // 创建绘制的笔（类似于 C# 中的 Pen）
+
+    // 创建绘制的笔
     DrawingPen = new Paint();
     DrawingPen.setColor(Color.WHITE); // 设置绘制颜色为白色
     DrawingPen.setStrokeCap(Paint.Cap.ROUND); // 设置线条两端为圆形
@@ -58,6 +75,16 @@ public class TheGoose {
     //drawingPen.setStyle(Paint.Style.STROKE); // 设置为只描边
     //DrawingPen.setStrokeWidth(5); // 设置线宽为 5
     TheGoose.SetTask(TheGoose.GooseTask.Wander);
+  }
+
+  public static void setShowShadow(Boolean isShow){
+    if (TheGoose.ShadowPen != null) {
+      if (isShow) {
+        TheGoose.ShadowPen.setAlpha(255);
+      } else {
+        TheGoose.ShadowPen.setAlpha(0);
+      }
+    }
   }
  
   // Token: 0x0600004A RID: 74 RVA: 0x000035BC File Offset: 0x000017BC
@@ -111,7 +138,8 @@ public class TheGoose {
   }
 
   // Token: 0x04000037 RID: 55
-  private static FootMark[] footMarks = new FootMark[64];
+  //最大64个足迹
+  private static final FootMark[] footMarks = new FootMark[64];
 
   // Token: 0x0600004E RID: 78 RVA: 0x00003BBC File Offset: 0x00001DBC
   private static void RunCollectWindow() {
@@ -135,20 +163,20 @@ public class TheGoose {
           */
           switch (TheGoose.taskCollectWindowInfo.screenDirection) {
             case Left:
-              TheGoose.targetPos.y = SamMath.Lerp(TheGoose.position.y, (float)(系统操作.取屏幕高度(ctx) / 2), SamMath.RandomRange(0.2f, 0.3f));
+              TheGoose.targetPos.y = SamMath.Lerp(TheGoose.position.y, (float)(屏幕高度 / 2), SamMath.RandomRange(0.2f, 0.3f));
               //TheGoose.targetPos.x = (float)TheGoose.taskCollectWindowInfo.mainForm.Width + SamMath.RandomRange(15f, 20f);
               break;
             case Top:
               //TheGoose.targetPos.y = (float)TheGoose.taskCollectWindowInfo.mainForm.Height + SamMath.RandomRange(80f, 100f);
-              TheGoose.targetPos.x = SamMath.Lerp(TheGoose.position.x, (float)(系统操作.取屏幕宽度(ctx) / 2), SamMath.RandomRange(0.2f, 0.3f));
+              TheGoose.targetPos.x = SamMath.Lerp(TheGoose.position.x, (float)(屏幕宽度 / 2), SamMath.RandomRange(0.2f, 0.3f));
               break;
             case Right:
-              TheGoose.targetPos.y = SamMath.Lerp(TheGoose.position.y, (float)(系统操作.取屏幕高度(ctx) / 2), SamMath.RandomRange(0.2f, 0.3f));
-              //TheGoose.targetPos.x = (float)系统操作.取屏幕宽度(ctx) - ((float)TheGoose.taskCollectWindowInfo.mainForm.Width + SamMath.RandomRange(20f, 30f));
+              TheGoose.targetPos.y = SamMath.Lerp(TheGoose.position.y, (float)(屏幕高度 / 2), SamMath.RandomRange(0.2f, 0.3f));
+              //TheGoose.targetPos.x = (float)屏幕宽度 - ((float)TheGoose.taskCollectWindowInfo.mainForm.Width + SamMath.RandomRange(20f, 30f));
               break;
           }
-          //TheGoose.targetPos.x = SamMath.Clamp(TheGoose.targetPos.x, (float)(TheGoose.taskCollectWindowInfo.mainForm.Width + 55), (float)(系统操作.取屏幕宽度(ctx) - (TheGoose.taskCollectWindowInfo.mainForm.Width + 55)));
-          //TheGoose.targetPos.y = SamMath.Clamp(TheGoose.targetPos.y, (float)(TheGoose.taskCollectWindowInfo.mainForm.Height + 80), (float)系统操作.取屏幕高度(ctx));
+          //TheGoose.targetPos.x = SamMath.Clamp(TheGoose.targetPos.x, (float)(TheGoose.taskCollectWindowInfo.mainForm.Width + 55), (float)(屏幕宽度 - (TheGoose.taskCollectWindowInfo.mainForm.Width + 55)));
+          //TheGoose.targetPos.y = SamMath.Clamp(TheGoose.targetPos.y, (float)(TheGoose.taskCollectWindowInfo.mainForm.Height + 80), (float)屏幕高度);
           TheGoose.taskCollectWindowInfo.stage = TheGoose.Task_CollectWindow.Stage.DraggingWindowBack;
           return;
         }
@@ -222,15 +250,15 @@ public class TheGoose {
   private static TheGoose.Task_CollectWindow.ScreenDirection SetTargetOffscreen(boolean canExitTop) {
     int num = (int) TheGoose.position.x;
     TheGoose.Task_CollectWindow.ScreenDirection result = TheGoose.Task_CollectWindow.ScreenDirection.Left;
-    TheGoose.targetPos = new Vector2(-50f, SamMath.Lerp(TheGoose.position.y, (float)(系统操作.取屏幕高度(ctx) / 2), 0.4f));
-    if (num > 系统操作.取屏幕宽度(ctx) / 2) {
-      num = 系统操作.取屏幕宽度(ctx) - (int) TheGoose.position.x;
+    TheGoose.targetPos = new Vector2(-50f, SamMath.Lerp(TheGoose.position.y, (float)(屏幕高度 / 2), 0.4f));
+    if (num > 屏幕宽度 / 2) {
+      num = 屏幕宽度 - (int) TheGoose.position.x;
       result = TheGoose.Task_CollectWindow.ScreenDirection.Right;
-      TheGoose.targetPos = new Vector2((float)(系统操作.取屏幕宽度(ctx) + 50), SamMath.Lerp(TheGoose.position.y, (float)(系统操作.取屏幕高度(ctx) / 2), 0.4f));
+      TheGoose.targetPos = new Vector2((float)(屏幕宽度 + 50), SamMath.Lerp(TheGoose.position.y, (float)(屏幕高度 / 2), 0.4f));
     }
     if (canExitTop && (float) num > TheGoose.position.y) {
       result = TheGoose.Task_CollectWindow.ScreenDirection.Top;
-      TheGoose.targetPos = new Vector2(SamMath.Lerp(TheGoose.position.x, (float)(系统操作.取屏幕宽度(ctx) / 2), 0.4f), -50f);
+      TheGoose.targetPos = new Vector2(SamMath.Lerp(TheGoose.position.x, (float)(屏幕宽度 / 2), 0.4f), -50f);
     }
     return result;
   }
@@ -245,7 +273,7 @@ public class TheGoose {
         return;
       case RunningOffscreen:
         if (Vector2.Distance(TheGoose.position, TheGoose.targetPos) < 5f) {
-          TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f, (float) 系统操作.取屏幕宽度(ctx)), SamMath.RandomRange(0f, (float) 系统操作.取屏幕高度(ctx)));
+          TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f,(float)屏幕宽度),SamMath.RandomRange(0f,(float)屏幕高度));
           TheGoose.taskTrackMudInfo.nextDirChangeTime = Time.time + TheGoose.Task_TrackMud.GetDirChangeInterval();
           TheGoose.taskTrackMudInfo.timeToStopRunning = Time.time + 2f;
           TheGoose.trackMudEndTime = Time.time + 15f;
@@ -256,13 +284,13 @@ public class TheGoose {
         break;
       case RunningWandering:
         if (Vector2.Distance(TheGoose.position, TheGoose.targetPos) < 5f || Time.time > TheGoose.taskTrackMudInfo.nextDirChangeTime) {
-          TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f, (float) 系统操作.取屏幕宽度(ctx)), SamMath.RandomRange(0f, (float) 系统操作.取屏幕高度(ctx)));
+          TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f, (float)屏幕宽度), SamMath.RandomRange(0f, (float)屏幕高度));
           TheGoose.taskTrackMudInfo.nextDirChangeTime = Time.time + TheGoose.Task_TrackMud.GetDirChangeInterval();
         }
         if (Time.time > TheGoose.taskTrackMudInfo.timeToStopRunning) {
           TheGoose.targetPos = Vector2.add(TheGoose.position, new Vector2(30f, 3f));
-          TheGoose.targetPos.x = SamMath.Clamp(TheGoose.targetPos.x, 55f, (float)(系统操作.取屏幕宽度(ctx) - 55));
-          TheGoose.targetPos.y = SamMath.Clamp(TheGoose.targetPos.y, 80f, (float)(系统操作.取屏幕高度(ctx) - 80));
+          TheGoose.targetPos.x = SamMath.Clamp(TheGoose.targetPos.x, 55f, (float)(屏幕宽度 - 55));
+          TheGoose.targetPos.y = SamMath.Clamp(TheGoose.targetPos.y, 80f, (float)(屏幕高度 - 80));
           TheGoose.SetTask(TheGoose.GooseTask.Wander, false);
         }
         break;
@@ -331,7 +359,7 @@ public class TheGoose {
       if (Time.time - TheGoose.taskWanderInfo.pauseStartTime > TheGoose.taskWanderInfo.pauseDuration) {
         TheGoose.taskWanderInfo.pauseStartTime = -1f;
         float num = TheGoose.Task_Wander.GetRandomWalkTime() * TheGoose.currentSpeed;
-        TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f, (float) 系统操作.取屏幕宽度(ctx)), SamMath.RandomRange(0f, (float) 系统操作.取屏幕高度(ctx)));
+        TheGoose.targetPos = new Vector2(SamMath.RandomRange(0f, (float) 屏幕宽度), SamMath.RandomRange(0f, (float) 屏幕高度));
         if (Vector2.Distance(TheGoose.position, TheGoose.targetPos) > num) {
           TheGoose.targetPos = Vector2.add(TheGoose.position, Vector2.multiply(Vector2.Normalize(Vector2.subtract(TheGoose.targetPos, TheGoose.position)), num));
         }
@@ -358,13 +386,20 @@ public class TheGoose {
 
   // Token: 0x06000058 RID: 88 RVA: 0x000046B4 File Offset: 0x000028B4
   private static void AddFootMark(Vector2 markPos) {
+    // 确保数组元素被初始化
+    if (TheGoose.footMarks[TheGoose.footMarkIndex] == null) {
+      TheGoose.footMarks[TheGoose.footMarkIndex] = new FootMark();
+    }
+
     TheGoose.footMarks[TheGoose.footMarkIndex].time = Time.time;
     TheGoose.footMarks[TheGoose.footMarkIndex].position = markPos;
     TheGoose.footMarkIndex++;
+
     if (TheGoose.footMarkIndex >= TheGoose.footMarks.length) {
       TheGoose.footMarkIndex = 0;
     }
   }
+
 
   private static void SetSpeed(TheGoose.SpeedTiers tier) {
     switch (tier) {
@@ -390,7 +425,7 @@ public class TheGoose {
 
   // Token: 0x06000051 RID: 81 RVA: 0x000040D8 File Offset: 0x000022D8
   private static void ChooseNextTask() {
-    if (!MainActivity.string2boolean(TheGoose.ca.getIniKey("AttackRandomly")) && Time.time < Float.parseFloat(TheGoose.ca.getIniKey("FirstWanderTimeSeconds")) + 1f) {
+    if (!string2boolean(TheGoose.ca.getIniKey("AttackRandomly")) && Time.time < Float.parseFloat(TheGoose.ca.getIniKey("FirstWanderTimeSeconds")) + 1f) {
       TheGoose.SetTask(TheGoose.GooseTask.TrackMud);
       return;
     }
@@ -400,7 +435,7 @@ public class TheGoose {
       return;
     }
     TheGoose.GooseTask gooseTask = TheGoose.gooseTaskWeightedList[TheGoose.taskPickerDeck.Next()];
-    while (!MainActivity.string2boolean(TheGoose.ca.getIniKey("AttackRandomly"))) {
+    while (!string2boolean(TheGoose.ca.getIniKey("AttackRandomly"))) {
       if (gooseTask != TheGoose.GooseTask.NabMouse) {
         break;
       }
@@ -471,31 +506,25 @@ public class TheGoose {
     }
   }
 
+  //位置
   private static Vector2 position = new Vector2(300f, 300f);
 
   // Token: 0x0400001D RID: 29
   private static Vector2 velocity = new Vector2(0f, 0f);
 
   // Token: 0x0400001E RID: 30
+  //旋转
   private static float direction = 90f;
 
   // Token: 0x0400001F RID: 31
+  //目标旋转
   private static Vector2 targetDirection;
 
   // Token: 0x04000020 RID: 32
   private static boolean overrideExtendNeck;
 
-  // Token: 0x04000021 RID: 33
-  private final TheGoose.GooseTask FirstUX_FirstTask = TheGoose.GooseTask.TrackMud;
-
-  // Token: 0x04000022 RID: 34
-  private final TheGoose.GooseTask FirstUX_SecondTask = TheGoose.GooseTask.CollectWindow_Meme;
-
   // Token: 0x04000023 RID: 35
   private static Vector2 targetPos = new Vector2(300f, 300f);
-
-  // Token: 0x04000024 RID: 36
-  private static float targetDir = 90f;
 
   // Token: 0x04000025 RID: 37
   private static float currentSpeed = 80f;
@@ -541,9 +570,6 @@ public class TheGoose {
 
   // Token: 0x04000038 RID: 56
   private static int footMarkIndex = 0;
-
-  // Token: 0x04000039 RID: 57
-  private static boolean lastFrameMouseButtonPressed = false;
 
   // Token: 0x0400003A RID: 58
   private static TheGoose.GooseTask currentTask;
@@ -652,8 +678,10 @@ public class TheGoose {
   // Token: 0x02000019 RID: 25
   private static class Task_Wander {
     // Token: 0x06000085 RID: 133 RVA: 0x00002803 File Offset: 0x00000A03
+    //获取随机暂停持续时间
     public static float GetRandomPauseDuration() {
-      return 1f + (float) SamMath.Rand.nextDouble() * 1f;
+      //获取1.0-2.0之间的数字但不包括2.0
+      return 1f + (float) SamMath.Rand.nextDouble();
     }
 
     // Token: 0x06000086 RID: 134 RVA: 0x0000281C File Offset: 0x00000A1C
@@ -853,7 +881,7 @@ public class TheGoose {
     public final float EyesForward = 5f;
   }
 
-  // Token: 0x06000059 RID: 89 RVA: 0x00004710 File Offset: 0x00002910
+  //变换
   public static void UpdateRig() {
     float num = TheGoose.direction;
     int num2 = (int) TheGoose.position.x;
@@ -882,8 +910,9 @@ public class TheGoose {
         float num = TheGoose.footMarks[i].time + 8.5f;
         float p = SamMath.Clamp(Time.time - num, 0f, 1f) / 1f;
         float num2 = SamMath.Lerp(3f, 0f, p);
+        //绘制足迹
         Paint p3 = new Paint();
-        p3.setColor(转换操作.转换颜色("#FF8B4513"));
+        p3.setColor(0xFF8B4513);
         TheGoose.FillCircleFromCenter(g, p3, TheGoose.footMarks[i].position, (int) num2);
       }
     }
@@ -899,24 +928,43 @@ public class TheGoose {
     fromAngleDegrees2 = Vector2.multiply(fromAngleDegrees2, b);
     Vector2 a = new Vector2(0f, -1f);
     DrawingPen.setColor(Color.WHITE);
+
+    //带派大脚
     Paint p1 = new Paint();
-    p1.setColor(转换操作.转换颜色("#FFFFA500"));
+    p1.setColor(FootColor);
     TheGoose.FillCircleFromCenter(g, p1, TheGoose.lFootPos, 4);
     TheGoose.FillCircleFromCenter(g, p1, TheGoose.rFootPos, 4);
+
+    //影子
     TheGoose.FillEllipseFromCenter(g, TheGoose.ShadowPen, (int) vector.x, (int) vector.y, 20, 15);
-    DrawingPen.setColor(转换操作.转换颜色("#FFD3D3D3")); //Color.LightGray
+
+    DrawingPen.setColor(OutLineColor); //Color.LightGray
     DrawingPen.setStrokeWidth(24f);
-    DrawLine(TheGoose.DrawingPen, Vector2.add(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f)), Vector2.subtract(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f)));
+    DrawLine(TheGoose.DrawingPen,
+            Vector2.add(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f)),
+            Vector2.subtract(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f)));
     DrawingPen.setStrokeWidth(15f);
-    DrawLine(TheGoose.DrawingPen, TheGoose.gooseRig.neckBase, TheGoose.gooseRig.neckHeadPoint);
+    DrawLine(TheGoose.DrawingPen,
+            TheGoose.gooseRig.neckBase,
+            TheGoose.gooseRig.neckHeadPoint);
     DrawingPen.setStrokeWidth(17f);
-    DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(TheGoose.gooseRig.neckHeadPoint), TheGoose.ToIntPoint(TheGoose.gooseRig.head1EndPoint));
+    DrawLine(TheGoose.DrawingPen,
+            TheGoose.ToIntPoint(TheGoose.gooseRig.neckHeadPoint),
+            TheGoose.ToIntPoint(TheGoose.gooseRig.head1EndPoint));
     DrawingPen.setStrokeWidth(12f);
-    DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(TheGoose.gooseRig.head1EndPoint), TheGoose.ToIntPoint(TheGoose.gooseRig.head2EndPoint));
-    DrawingPen.setColor(转换操作.转换颜色("#FFD3D3D3")); //Color.LightGray
+    DrawLine(TheGoose.DrawingPen,
+            TheGoose.ToIntPoint(TheGoose.gooseRig.head1EndPoint),
+            TheGoose.ToIntPoint(TheGoose.gooseRig.head2EndPoint));
+
+    //身体下方脚步边缘颜色
+    DrawingPen.setColor(OutLineColor); //Color.LightGray
     DrawingPen.setStrokeWidth(15f);
-    DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(Vector2.add(TheGoose.gooseRig.underbodyCenter, Vector2.multiply(fromAngleDegrees, 7f))), TheGoose.ToIntPoint(Vector2.subtract(TheGoose.gooseRig.underbodyCenter, Vector2.multiply(fromAngleDegrees, 7f))));
-    DrawingPen.setColor(Color.WHITE);
+    DrawLine(TheGoose.DrawingPen,
+            TheGoose.ToIntPoint(Vector2.add(TheGoose.gooseRig.underbodyCenter,Vector2.multiply(fromAngleDegrees, 7f))),
+            TheGoose.ToIntPoint(Vector2.subtract(TheGoose.gooseRig.underbodyCenter, Vector2.multiply(fromAngleDegrees, 7f))));
+
+    //身体
+    DrawingPen.setColor(BodyColor);
     DrawingPen.setStrokeWidth(22f);
     DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(Vector2.add(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f))), TheGoose.ToIntPoint(Vector2.subtract(TheGoose.gooseRig.bodyCenter, Vector2.multiply(fromAngleDegrees, 11f))));
     DrawingPen.setStrokeWidth(13f);
@@ -926,13 +974,15 @@ public class TheGoose {
     DrawingPen.setStrokeWidth(10f);
     DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(TheGoose.gooseRig.head1EndPoint), TheGoose.ToIntPoint(TheGoose.gooseRig.head2EndPoint));
     DrawingPen.setStrokeWidth(9f);
-    TheGoose.DrawingPen.setColor(转换操作.转换颜色("#FFFFA500"));
+
+    TheGoose.DrawingPen.setColor(MouthColor);
     Vector2 vector2 = Vector2.add(TheGoose.gooseRig.head2EndPoint, Vector2.multiply(fromAngleDegrees, 3f));
     DrawLine(TheGoose.DrawingPen, TheGoose.ToIntPoint(TheGoose.gooseRig.head2EndPoint), TheGoose.ToIntPoint(vector2));
     Vector2 pos = Vector2.add(Vector2.add(Vector2.add(TheGoose.gooseRig.neckHeadPoint, Vector2.multiply(a, 3f)), Vector2.multiply(Vector2.multiply(Vector2.negate(fromAngleDegrees2), b), 5f)), Vector2.multiply(fromAngleDegrees, 5f));
     Vector2 pos2 = Vector2.add(Vector2.add(Vector2.add(TheGoose.gooseRig.neckHeadPoint, Vector2.multiply(a, 3f)), Vector2.multiply(Vector2.multiply(fromAngleDegrees2, b), 5f)), Vector2.multiply(fromAngleDegrees, 5f));
+
     Paint p2 = new Paint();
-    p2.setColor(转换操作.转换颜色("#FF000000"));
+    p2.setColor(EyeColor);
     TheGoose.FillCircleFromCenter(g, p2, pos, 2);
     TheGoose.FillCircleFromCenter(g, p2, pos2, 2);
   }

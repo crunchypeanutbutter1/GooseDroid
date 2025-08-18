@@ -2,9 +2,10 @@ package com.cfks.goosedroid;
 
 import android.app.*;
 import android.content.pm.*;
-import android.support.annotation.*;
-import android.support.v4.app.*;
-import android.support.v4.content.*;
+import androidx.annotation.*;
+import androidx.core.app.*;
+import androidx.core.content.*;
+
 
 public class PermissionHelper
  {
