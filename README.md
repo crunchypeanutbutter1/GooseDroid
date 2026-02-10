@@ -1,5 +1,4 @@
-# My English is not good,so all the following contents are translated by Google.
-
+My English is not good, so the following content is translated by Google.
 # GooseDroid
 Desktop Goose but for Android
 
